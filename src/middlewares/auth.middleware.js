@@ -30,8 +30,8 @@ const verifyGithubJWT =
         if(!user){
             throw new ApiError(401, "Invalid access token")
         }
-
-        req.user = user
+        req.ghUser = user
+        req.user ??= user
 
         next()
         })

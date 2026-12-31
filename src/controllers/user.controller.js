@@ -285,16 +285,16 @@ const updatePassword = AsyncHandler(async(req, res) => {
 
 const LinkGithubUser = AsyncHandler(async(req, res)=>{
 
-    const {email, ghEmail, avatar} = req.body
-    const curgithubuser = await GithubUser.findOne({ghEmail: ghEmail})
+    const {ghEmail, avatar, starred_repo, forked_repo} = req.ghUser
+    // const curgithubuser = await GithubUser.findOne({ghEmail: ghEmail})
 
     const curUser = await User.updateOne(
-                            {email : email},
+                            {_id : req.user._id},
                             {$set: {
                                 ghEmail: ghEmail,
                                 avatar : avatar,
-                                repolist : curgithubuser.starred_repo,
-                                forklist : curgithubuser.forked_repo,
+                                repolist : starred_repo,
+                                forklist : forked_repo,
                                 "usertype.1" : true }},
                             {strict: false}
                             )
@@ -420,15 +420,7 @@ const deleteUser = AsyncHandler(async(req, res)=>{
      if (!user) {
         throw new ApiError(404, "User not found")
     }
-
-    if (!user.otpExpiry || user.otpExpiry < Date.now()) {
-        throw new ApiError(400, "OTP expired!")
-    }
-
-    const otpvalid = await user.isOTPCorrect(otp)
-    if(!otpvalid){
-        throw new ApiError(400, "OTP not valid!")
-    }
+    await VerifyOTPUser(user, otp)
     const image = user?.coverimage
 
     if(image){
@@ -444,10 +436,10 @@ const deleteUser = AsyncHandler(async(req, res)=>{
         throw new ApiError(500, "Failed to delete old cover image")
     }
 }
-    console.log("image deleted")
+    // console.log("image deleted")
 
     await user.deleteOne()
-    console.log("user deleted")
+    // console.log("user deleted")
 
     return res
     .status(200)
@@ -481,6 +473,21 @@ const SendOTPUser = AsyncHandler(async(req, res)=>{
         ))
 
 })
+
+const VerifyOTPUser = async(user, otp)=>{
+    if (!otp) {
+        throw new ApiError(404, "OTP not found")
+    }
+
+    if (!user.otpExpiry || user.otpExpiry < Date.now()) {
+        throw new ApiError(400, "OTP expired!")
+    }
+
+    const otpvalid = await user.isOTPCorrect(otp)
+    if(!otpvalid){
+        throw new ApiError(400, "OTP not valid!")
+    }
+}
 
 export {loginUser,
     registerUser,
